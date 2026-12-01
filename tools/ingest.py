@@ -7,7 +7,10 @@ post, may be blank), and the post text with line breaks written as " / ".
 Discord time codes are expected with " PT" appended, because they render in
 the reading browser's zone (Pacific, on the office Mac).
 
-    ingest.py posts.tsv [--dry-run]
+    ingest.py posts.tsv [--dry-run] [--approve "Discord Name[=First Last]"]... [--alias "Discord Name=member-id"]...
+
+--approve adds that held poster on Probation (Slimm's call, not a role);
+--alias credits a Discord name to an existing member (a renamed account).
 
 Needs ~/.config/rr-hours.json with actor_member_id and actor_name (who the
 office log credits). It reads the roster read-only from the NAS, matches each poster, parses the
@@ -89,8 +92,14 @@ def tokens(text):
         elif ap.startswith('a'): c = [h % 12]
         elif h > 12 or (len(hs) == 2 and hs[0] == '0'): c = [h % 24]
         else: c = [h % 12, (h % 12) + 12]
-        out.append((m.group(0).strip(), [x * 60 + mn for x in c]))
+        z = re.match(r'\s*(EST|EDT|ET|CST|CDT|CT|MST|MT|PST|PDT|PT)\b', s[m.end():], re.I)
+        out.append((m.group(0).strip(), [x * 60 + mn for x in c], z.group(1).upper() if z else ''))
     return out
+
+
+# Hours behind UTC in winter, enough to line up a time in and a time out
+# typed in different zones ("5:37 PM PT / 22:45 CST", seen 2026-11-27).
+ZONE_OFF = {'E': 5, 'C': 6, 'M': 7, 'P': 8}
 
 
 def shifts_in(text):
@@ -101,9 +110,11 @@ def shifts_in(text):
             res.append((t[k][0], '', None, 'No time out posted yet'))
             break
         best = None
+        za, zb = t[k][2], t[k + 1][2]
+        shift = (ZONE_OFF[zb[0]] - ZONE_OFF[za[0]]) * 60 if za and zb else 0   # out zone -> in zone
         for a in t[k][1]:
             for b in t[k + 1][1]:
-                d = (b - a) % 1440
+                d = (b + shift - a) % 1440
                 if d > 0 and (best is None or d < best):
                     best = d
         if best is None:
@@ -117,6 +128,14 @@ def main():
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
     dry = '--dry-run' in sys.argv
+    approve, forced = {}, {}
+    for i, a in enumerate(sys.argv):
+        if a == '--approve':
+            k, _, v = sys.argv[i + 1].partition('=')
+            approve[k.lower()] = v.strip()
+        if a == '--alias':
+            k, v = sys.argv[i + 1].rsplit('=', 1)
+            forced[k.lower()] = v
     posts = []
     for line in Path(sys.argv[1]).read_text().splitlines():
         if line.strip():
@@ -150,19 +169,24 @@ def main():
             return by_name[norm(author)]
         if key in alias and alias[key] in members:
             return alias[key]
+        if key in forced and forced[key] in members:   # --alias: renamed account
+            new_alias[key] = forced[key]
+            return forced[key]
         for c in candidates(author):
             if norm(c) in by_name:
                 new_alias[key] = by_name[norm(c)]
                 return by_name[norm(c)]
-        if role.lower() in RR_ROLES:
+        if role.lower() in RR_ROLES or key in approve:
             c = candidates(author)
-            name = c[-1] if c else author
+            name = approve.get(key) or (c[-1] if c else author)
             parts = name.split(' ', 1)
             first, last = (parts + [''])[:2]
             mid = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
             if mid not in members and mid not in new:
                 new[mid] = dict(id=mid, first=first, last=last,
-                                note=f'Added by the nightly duty-channel import on {datetime.now():%Y-%m-%d}. Discord name: {author}.')
+                                note=(f"Added as a probationary driver on {datetime.now():%Y-%m-%d} at Slimm's direction. Discord name: {author}."
+                                      if key in approve else
+                                      f'Added by the nightly duty-channel import on {datetime.now():%Y-%m-%d}. Discord name: {author}.'))
             new_alias[key] = mid
             return mid
         return None
