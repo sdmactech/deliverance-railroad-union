@@ -738,3 +738,72 @@ table.rr.hours tr.shift-post td { background: var(--paper-2); font-size: .82rem;
   .signal-act { flex-wrap: wrap; }
   .signal-why { overflow-wrap: anywhere; }
 }
+
+/* ---- 2026-12-05: members' Daily Report ---------------------------------- */
+/* Locked stand-in for the office pages. Members only; staff never get it. */
+.rail-nav .nav-locked {
+  display: inline-flex; align-items: center; gap: 6px; position: relative;
+  padding: 8px 14px; border-radius: 999px; border: 1px dashed oklch(1 0 0 / 0.16);
+  background: oklch(0.16 0.015 255 / 0.55); color: oklch(0.7 0.02 80 / 0.6);
+  font: inherit; font-weight: 600; font-size: .84rem; white-space: nowrap; cursor: not-allowed;
+  transition: color var(--t-small) var(--ease-out), border-color var(--t-small) var(--ease-out);
+}
+.rail-nav .nav-locked .lock-ico { color: var(--brass-dim); flex: none; }
+.rail-nav .nav-locked:hover { color: oklch(0.8 0.02 80 / 0.75); border-color: oklch(0.78 0.125 80 / 0.4); }
+.rail-nav .nav-locked:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.rail-nav .nav-locked.shake { animation: lock-shake .42s var(--ease-out); }
+@keyframes lock-shake {
+  0%,100% { transform: translateX(0); } 20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); }
+}
+@media (max-width: 720px) { .rail-nav .nav-locked { flex: 1 0 auto; justify-content: center; padding: 8px 12px; } }
+
+/* "You" tag beside the viewer's own name. */
+.you-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; vertical-align: 2px;
+  font-family: var(--body, inherit); font-size: .62rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+  color: oklch(0.25 0.04 60); background: linear-gradient(180deg, oklch(0.9 0.11 86), oklch(0.74 0.13 78));
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.6) inset, 0 1px 3px oklch(0.3 0.05 60 / 0.45);
+}
+
+/* The viewer's own hours, lifted off the page like a ticket pulled forward. */
+.dr-rows { perspective: 900px; }
+.dr-row.is-mine {
+  position: relative; z-index: 2;
+  margin: .55rem -.9rem; padding: .8rem .9rem; border-bottom-color: transparent; border-radius: 10px;
+  background: linear-gradient(180deg, oklch(0.99 0.012 85), oklch(0.955 0.03 84));
+  box-shadow:
+    inset 4px 0 0 var(--brass-dim),
+    0 1px 0 oklch(1 0 0 / 0.9) inset,
+    0 2px 3px oklch(0.25 0.04 50 / 0.18),
+    0 12px 24px -8px oklch(0.25 0.04 50 / 0.45),
+    0 26px 40px -20px oklch(0.25 0.04 50 / 0.35);
+  transform: translateY(-4px) scale(1.025) rotateX(4deg);
+  transform-origin: 50% 100%;
+  animation: mine-lift .7s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms + 250ms);
+}
+.dr-row.is-mine .dr-who strong { color: var(--oxblood); }
+.dr-row.is-mine .dr-bar { box-shadow: 0 2px 6px -2px oklch(0.25 0.04 50 / 0.45); }
+.dr-row.is-mine .dr-pct strong { color: var(--oxblood); }
+@keyframes mine-lift {
+  from { transform: translateY(0) scale(1) rotateX(0); box-shadow: inset 4px 0 0 var(--brass-dim); }
+}
+table.rr.hours tr.shift-row.static { cursor: default; }
+table.rr.hours tr.is-mine td {
+  background: oklch(0.97 0.035 84); font-weight: 700;
+  box-shadow: 0 -1px 0 oklch(0.78 0.125 80 / 0.55) inset, 0 1px 0 oklch(0.78 0.125 80 / 0.55) inset;
+}
+table.rr.hours tr.is-mine td:first-child { box-shadow: inset 4px 0 0 var(--brass-dim), 0 -1px 0 oklch(0.78 0.125 80 / 0.55) inset, 0 1px 0 oklch(0.78 0.125 80 / 0.55) inset; }
+/* Calendar: a brass "You" on the days the viewer was on duty. */
+.dr-you-dot {
+  display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 999px; vertical-align: 2px;
+  font-size: .55rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; line-height: 1.5;
+  color: oklch(0.25 0.04 60); background: linear-gradient(180deg, oklch(0.9 0.11 86), oklch(0.74 0.13 78));
+}
+.dr-day.has-mine { box-shadow: inset 0 0 0 1px oklch(0.74 0.13 78 / 0.7); }
+.dr-day.has-mine.is-sel { box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 1px oklch(0.74 0.13 78), 0 10px 22px -8px oklch(0.2 0.02 40 / 0.5); }
+@media (max-width: 720px) { .dr-row.is-mine { margin: .5rem -.5rem; padding: .7rem .5rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .dr-row.is-mine { animation: none; }
+  .rail-nav .nav-locked.shake { animation: none; }
+}

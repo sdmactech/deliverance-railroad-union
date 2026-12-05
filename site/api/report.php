@@ -6,17 +6,20 @@
  *   -> { days: { date: { minutes, drivers:[{id,name,minutes,shifts,share}],
  *                         shifts:[...] } }, coveredThrough, lastRun }
  *
- * Operations and Executives only, the same bar as the hours themselves
- * (Mac, 2026-10-17). A day is the shift's own date, as posted.
+ * Every union member may read it (Mac, 2026-12-05). Members get the hours
+ * only: the raw post, the office note and the Discord name behind each shift
+ * are withheld here, not merely hidden in the page, unless the viewer is
+ * Operations or Executives (canSeeHours). A day is the shift's own date.
  */
 declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 
 $viewer = rr_require_viewer();
 $perms  = rr_permissions($viewer);
-if (empty($perms['canSeeHours'])) {
-    rr_fail('The Daily Report is for Railway Operations and Railway Executives.', 403);
+if (empty($perms['canSeeReport'])) {
+    rr_fail('The Daily Report is for members of the Railroad Union.', 403);
 }
+$office = !empty($perms['canSeeHours']);
 
 $db    = rr_db();
 $today = new DateTimeImmutable(rr_now_date());
@@ -49,9 +52,11 @@ foreach ($st as $r) {
         'id' => $r['id'], 'memberId' => $id,
         'name' => trim($r['first_name'] . ' ' . $r['last_name']),
         'timeIn' => $r['time_in'], 'timeOut' => $r['time_out'], 'tz' => $r['tz'],
-        'minutes' => $mins, 'note' => $r['note'], 'raw' => $r['raw'],
+        'minutes' => $mins,
+    ] + ($office ? [
+        'note' => $r['note'], 'raw' => $r['raw'],
         'postedAt' => $r['posted_at'], 'discordName' => $r['discord_name'],
-    ];
+    ] : []);
 }
 
 // Each driver's share of the day's hours, biggest first. Shares add to 100.
@@ -75,5 +80,6 @@ rr_json([
     'end'            => $end,
     'days'           => (object)$days,
     'coveredThrough' => (string)$meta,
-    'lastRun'        => $run ?: null,
+    'lastRun'        => $office ? ($run ?: null) : null,
+    'office'         => $office,
 ]);

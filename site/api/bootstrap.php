@@ -545,6 +545,10 @@ function rr_permissions(?array $viewer = null): array
         // On-duty hours are office-only too (Mac, 2026-10-08). Withheld at the
         // API, the same way the note is.
         'canSeeHours' => $isStaff || $isExec,
+        // The Daily Report is open to every union member, hours only (Mac,
+        // 2026-12-05). The posts and office notes behind each shift stay
+        // office-only: report.php strips them unless canSeeHours.
+        'canSeeReport' => $isUnion,
         // Departed members (Quit, Fired, Terminated, Banned) are visible to
         // Operations as well as Executives, so staff can check rehire
         // eligibility before hiring someone back (Mac, 2026-10-14). Records

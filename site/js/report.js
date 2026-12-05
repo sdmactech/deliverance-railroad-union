@@ -1,13 +1,14 @@
 /* Daily Report (2026-10-17): a calendar of on-duty hours, and for any day each
    driver's share of it and the shifts behind it. Ported from the Ranch
-   Accountant's Daily Report. Operations and Executives only; the API refuses
-   everyone else.
+   Accountant's Daily Report. Every union member reads it (2026-12-05); the API
+   sends members hours only, and the posts and office notes only to Operations
+   and Executives. The viewer's own hours are lifted off the page.
 
    Motion is small and skippable: everything is off under
    prefers-reduced-motion, and the page reads the same either way. */
 (function () {
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const state = { view: 'week', anchor: null, selected: null, days: {}, loaded: null, meta: {} };
+  const state = { view: 'week', anchor: null, selected: null, days: {}, loaded: null, meta: {}, office: false, mine: null };
   const $ = function (id) { return document.getElementById(id); };
 
   const pad = function (n) { return String(n).padStart(2, '0'); };
@@ -38,6 +39,7 @@
       const res = await RR.api('api/report.php?start=' + from + '&end=' + to);
       state.days = res.days || {};
       state.meta = { through: res.coveredThrough, run: res.lastRun };
+      state.office = !!res.office;
       state.loaded = key;
     } catch (err) {
       state.days = {};
@@ -80,10 +82,11 @@
         const n = (day && day.drivers && day.drivers.length) || 0;
         const outside = state.view === 'month' && d.getMonth() !== a.getMonth();
         const heat = n ? (0.12 + 0.55 * (mins / peak)) : 0;
+        const mineHere = !!(state.mine && day && day.drivers && day.drivers.some(function (h) { return h.id === state.mine; }));
         return '<button type="button" class="dr-day' + (state.selected === k ? ' is-sel' : '') + (outside ? ' is-out' : '')
-          + (n ? '' : ' is-empty') + (k === todayIso ? ' is-today' : '') + '" data-day="' + k + '"'
+          + (n ? '' : ' is-empty') + (k === todayIso ? ' is-today' : '') + (mineHere ? ' has-mine' : '') + '" data-day="' + k + '"'
           + ' style="--heat:' + heat.toFixed(3) + ';--i:' + i + '"' + (n ? '' : ' aria-disabled="true"') + '>'
-          + '<span class="dr-dnum">' + d.getDate() + '</span>'
+          + '<span class="dr-dnum">' + d.getDate() + (mineHere ? '<span class="dr-you-dot" title="You were on duty">You</span>' : '') + '</span>'
           + '<span class="dr-dtot">' + (n ? hrs(mins) + ' h' : '—') + '</span>'
           + '<span class="dr-dsub">' + (n ? n + (n === 1 ? ' driver' : ' drivers') : 'no shifts') + '</span></button>';
       }).join('');
@@ -98,16 +101,29 @@
       return;
     }
     const rows = day.drivers.map(function (h, i) {
-      return '<div class="dr-row" style="--i:' + i + '">'
-        + '<div class="dr-who"><strong>' + RR.esc(h.name) + '</strong><span>' + h.shifts + (h.shifts === 1 ? ' shift' : ' shifts') + '</span></div>'
+      const mine = state.mine && h.id === state.mine;
+      return '<div class="dr-row' + (mine ? ' is-mine' : '') + '" style="--i:' + i + '">'
+        + '<div class="dr-who"><strong>' + RR.esc(h.name) + (mine ? ' <span class="you-tag">You</span>' : '') + '</strong><span>' + h.shifts + (h.shifts === 1 ? ' shift' : ' shifts') + '</span></div>'
         + '<div class="dr-bar"><i style="--w:' + h.share + '%"></i></div>'
         + '<div class="dr-pct"><strong data-count="' + h.share + '">0</strong><span>' + hrs(h.minutes) + ' h</span></div>'
         + '</div>';
     }).join('');
     const shifts = day.shifts.map(function (s) {
+      const mine = state.mine && s.memberId === state.mine;
+      const you = mine ? ' <span class="you-tag">You</span>' : '';
+      if (!state.office) {
+        // Members: hours only. No post, no office note (the API never sent them).
+        return '<tr class="shift-row static' + (mine ? ' is-mine' : '') + '">'
+          + '<td>' + RR.esc(s.name) + you + '</td>'
+          + '<td>' + RR.esc(s.timeIn) + '</td>'
+          + '<td>' + (s.timeOut ? RR.esc(s.timeOut) : '<span class="muted">&mdash;</span>') + '</td>'
+          + '<td>' + RR.esc(s.tz) + '</td>'
+          + '<td class="num">' + (s.minutes === null ? '<span class="muted">&mdash;</span>' : hrs(s.minutes)) + '</td>'
+          + '</tr>';
+      }
       const flag = s.note ? ' <span class="shift-flag" title="' + RR.esc(s.note) + '">!</span>' : '';
-      return '<tr class="shift-row' + (s.note ? ' flagged' : '') + '" title="Show the post">'
-        + '<td>' + RR.esc(s.name) + '</td>'
+      return '<tr class="shift-row' + (s.note ? ' flagged' : '') + (mine ? ' is-mine' : '') + '" title="Show the post">'
+        + '<td>' + RR.esc(s.name) + you + '</td>'
         + '<td>' + RR.esc(s.timeIn) + '</td>'
         + '<td>' + (s.timeOut ? RR.esc(s.timeOut) : '<span class="muted">&mdash;</span>') + '</td>'
         + '<td>' + RR.esc(s.tz) + '</td>'
@@ -133,8 +149,8 @@
       + '<div class="table-wrap"><table class="rr hours dr-shifts">'
       + '<thead><tr><th>Driver</th><th>Time in</th><th>Time out</th><th>Zone</th><th class="num">Hours</th></tr></thead>'
       + '<tbody>' + shifts + '</tbody></table></div>'
-      + '<p class="muted hours-src">Times are as the driver posted them. Tap a shift to see the post.</p>';
-    Array.prototype.forEach.call(panel.querySelectorAll('tr.shift-row'), function (tr) {
+      + '<p class="muted hours-src">Times are as the driver posted them.' + (state.office ? ' Tap a shift to see the post.' : '') + '</p>';
+    Array.prototype.forEach.call(panel.querySelectorAll('tr.shift-row:not(.static)'), function (tr) {
       tr.addEventListener('click', function () {
         tr.nextElementSibling.classList.toggle('hide');
         tr.classList.toggle('open');
@@ -188,11 +204,12 @@
   }
 
   RR.boot('report').then(function (me) {
-    if (!me || !me.permissions || !me.permissions.canSeeHours) {
+    if (!me || !me.permissions || !me.permissions.canSeeReport) {
       document.querySelector('main.page').innerHTML =
-        '<section class="card"><p class="muted">The Daily Report is for Railway Operations and Railway Executives.</p></section>';
+        '<section class="card"><p class="muted">The Daily Report is for members of the Railroad Union.</p></section>';
       return;
     }
+    state.mine = me.permissions.memberId || null;
     // Opens on the week containing YESTERDAY, with yesterday selected - the
     // day the office wants to review is the one that just finished.
     const y = addDays(new Date(), -1);

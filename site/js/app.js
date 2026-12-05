@@ -103,6 +103,11 @@
     + '<circle cx="16" cy="18.5" r="2" stroke="#d9a441" stroke-width="1.5"/>'
     + '<path d="M2 20h20" stroke="#8a6a2c" stroke-width="1.5" stroke-linecap="round"/></svg>';
 
+  const LOCK_SVG = '<svg class="lock-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">'
+    + '<rect x="5" y="10.5" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/>'
+    + '<path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
+    + '<circle cx="12" cy="15.5" r="1.4" fill="currentColor"/></svg>';
+
   function avatarUrl(viewer) {
     if (viewer && viewer.avatar && viewer.discordId) {
       return 'https://cdn.discordapp.com/avatars/' + viewer.discordId + '/' + viewer.avatar + '.png?size=64';
@@ -120,9 +125,15 @@
       { href: 'index.html',  label: 'Roster',  key: 'roster' },
       { href: 'trains.html', label: 'Train Registration', key: 'trains' }
     ];
-    // Daily Report: Operations and Executives, like the hours behind it.
-    if (p.canSeeHours) {
+    // Daily Report: every union member, hours only (Mac, 2026-12-05).
+    if (p.canSeeReport) {
       links.push({ href: 'report.html', label: 'Daily Report', key: 'report' });
+    }
+    if (!p.canYard) {
+      // Members only: a locked stand-in for the office pages, so they know the
+      // logs exist without seeing them (Mac, 2026-12-05). Never shown to
+      // Operations or Executives, who get the real Rail Yard and Yard Office.
+      links.push({ locked: true, label: 'Logs / Operations Only', key: 'locked' });
     }
     if (p.canYard) {
       // Rail Yard (v2): new trains and trains that need somebody to act.
@@ -150,6 +161,10 @@
       +   '<span class="brand-text"><strong>Deliverance Railroad</strong><span>Union Office</span></span>'
       + '</a>'
       + '<nav class="rail-nav">' + links.map(function (l) {
+          if (l.locked) {
+            return '<button type="button" class="nav-locked" id="navLocked" aria-disabled="true"'
+                 + ' title="Operations and Executives only">' + LOCK_SVG + '<span>' + esc(l.label) + '</span></button>';
+          }
           const cls = [l.key === current ? 'current' : '', l.badge ? 'flagged' : ''].filter(Boolean);
           return '<a href="' + l.href + '"' + (cls.length ? ' class="' + cls.join(' ') + '"' : '')
                + (l.key === current ? ' aria-current="page"' : '') + '>'
@@ -166,6 +181,12 @@
       +   '<div class="who-sub role-chips">' + chips.join(' ') + '</div></div>'
       +   '<button class="btn small" id="signOutBtn" type="button">Sign out</button>'
       + '</div></div>';
+
+    const lockedBtn = document.getElementById('navLocked');
+    if (lockedBtn) lockedBtn.addEventListener('click', function () {
+      lockedBtn.classList.remove('shake'); void lockedBtn.offsetWidth; lockedBtn.classList.add('shake');
+      toast('Operations and Executives only.', true);
+    });
 
     const out = document.getElementById('signOutBtn');
     if (out) out.addEventListener('click', async function () {
