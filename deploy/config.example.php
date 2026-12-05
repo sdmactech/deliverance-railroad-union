@@ -16,7 +16,7 @@
 return [
     'site_name'   => 'Deliverance Railroad Union',
     'short_name'  => 'DRU',
-    'public_url'  => 'http://sodrailway.mytunnel.org:19188',
+    'public_url'  => 'http://your-host.example:8080',
 
     // --- Discord application (OAuth2 only — there is NO BOT) ---
     'client_id'     => '1552059873011834920',
@@ -41,7 +41,7 @@ return [
 
     // Origins the OAuth redirect is allowed to come back to.
     'allowed_origins' => [
-        'http://sodrailway.mytunnel.org:19188',
+        'http://your-host.example:8080',
         'http://MFV.local:8086',
     ],
 ];

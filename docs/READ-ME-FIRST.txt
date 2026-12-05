@@ -102,8 +102,6 @@ Raising these rather than letting you find them:
     somebody's role in Discord, they keep the old access until their session
     expires - up to a day. Shorten 'session_days' if you want that tighter.
 
- 3. It is a home NAS on a residential connection, exposed through one forwarded
-    port. Availability is nobody's guarantee.
 
 
 HOW TO SHUT IT OFF

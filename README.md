@@ -187,7 +187,6 @@ Stated plainly rather than left to be discovered:
 2. **Roles are read at sign-in only, and sessions last 24 hours.** Remove somebody's
    Discord role and they keep the old access until their session expires. Shorten
    `session_days` to tighten that.
-3. **It runs on a home NAS** behind one forwarded port. Availability is not promised.
 
 Every write is recorded in an audit log with who made it and when. Deletes and merges
 record the whole affected record, so a mistake is recoverable by hand.
