@@ -125,7 +125,7 @@
       { href: 'index.html',  label: 'Roster',  key: 'roster' },
       { href: 'trains.html', label: 'Train Registration', key: 'trains' }
     ];
-    // Daily Report: every union member, hours only (Mac, 2026-12-05).
+    // Daily Report: every union member, hours only (2026-12-05).
     if (p.canSeeReport) {
       links.push({ href: 'report.html', label: 'Daily Report', key: 'report' });
     }
@@ -135,7 +135,7 @@
     }
     if (!p.canYard) {
       // Members only: a locked stand-in for the office pages, so they know the
-      // logs exist without seeing them (Mac, 2026-12-05). Never shown to
+      // logs exist without seeing them (2026-12-05). Never shown to
       // Operations or Executives, who get the real Rail Yard and Yard Office.
       links.push({ locked: true, label: 'Logs / Operations Only', key: 'locked' });
     }

@@ -35,7 +35,7 @@
 
   // ---------------------------------------------------------------- view ---
 
-  // How a registration ended. Mac's wording: sold back, repossessed from the
+  // How a registration ended. The office's wording: sold back, repossessed from the
   // owner, or forfeited when they quit. 'removed' is an office correction.
   const STANDING = {
     active:      ['active',      'Active'],
