@@ -566,6 +566,8 @@ function rr_permissions(?array $viewer = null): array
         'canSeeReport' => $isUnion,
         // Documents (rules, duty-time guide, track map): every union member (Mac, 2026-12-05).
         'canSeeDocs' => $isUnion,
+        // Top 10 Drivers posters: every union member (2026-12-05).
+        'canSeeTop10' => $isUnion,
         // Departed members (Quit, Fired, Terminated, Banned) are visible to
         // Operations as well as Executives, so staff can check rehire
         // eligibility before hiring someone back (Mac, 2026-10-14). Records

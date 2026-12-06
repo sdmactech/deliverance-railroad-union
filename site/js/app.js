@@ -130,6 +130,9 @@
       links.push({ href: 'report.html', label: 'Daily Report', key: 'report' });
     }
     // Documents: rules, duty-time guide, track map. Every union member (2026-12-05).
+    if (p.canSeeTop10) {
+      links.push({ href: 'top10.html', label: 'Top 10', key: 'top10' });
+    }
     if (p.canSeeDocs) {
       links.push({ href: 'documents.html', label: 'Documents', key: 'docs' });
     }
