@@ -397,7 +397,7 @@
             + '<label class="field"><span>Until (optional)</span><input id="fSuspUntil" type="date" value="' + RR.esc(m.suspendedUntil || '') + '"' + (canRank ? '' : ' disabled') + '></label></div>'
             + (m.status !== 'Suspended' ? '<label class="field"><span>Reason for the suspension (office only)</span><textarea id="fSuspReason" maxlength="4000"></textarea></label>' : '') + '</div>'
           : (m.status === 'Suspended' ? '<p class="suspension-dates">' + suspensionDates(m) + '</p>' : ''))
-      + '<label class="field"><span>Office (outside the ladder)</span><input id="fOffice" value="' + RR.esc(m.office) + '" placeholder="Governor, Founder&hellip;"' + (isMgr ? '' : ' disabled') + '></label>'
+      + '<label class="field"><span>Office (outside the ladder)</span><input id="fOffice" value="' + RR.esc(m.office) + '" placeholder="Governor&hellip;"' + (isMgr ? '' : ' disabled') + '></label>'
       + '<label class="field"><span>Trainee</span><input id="fTrainee" value="' + RR.esc(m.trainee) + '"' + readOnly + '></label>'
       + (PERMS.canSeeNotes
           ? '<label class="field"><span>Rehire eligible</span><select id="fRehire"' + readOnly + '>'

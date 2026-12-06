@@ -675,7 +675,7 @@ function rr_member_public(array $r, ?array $perms = null): array
         if (is_array($decoded)) $lastRoles = $decoded;
     }
 
-    // An office outside the ladder (Governor, Founder) is what people should be
+    // An office outside the ladder (such as Governor) is what people should be
     // shown, not the ladder rank that happens to sit at that grade number.
     $title = ($r['office'] ?? '') !== '' ? (string)$r['office'] : rr_grade_title($grade);
 
