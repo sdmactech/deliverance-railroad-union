@@ -387,7 +387,7 @@ const RR_GRADES = [
     0 => 'Probation',
     1 => 'Conductor / Engineer',
     2 => 'Chief Engineer / Operations Supervisor',
-    3 => 'Railroad Superintendent',
+    3 => 'Vice President Railroad Superintendent',
     4 => 'Senior Vice President',
     5 => 'President',
 ];
