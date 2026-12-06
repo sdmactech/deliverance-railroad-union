@@ -112,12 +112,27 @@ function rr_db(): PDO
         rr_fail('Data directory is not writable: ' . $dir, 500);
     }
 
+    // Speed (Mac, 2026-12-05): a save used to take ~4 s because every request
+    // opened a new connection and every commit waited on a full disk flush on
+    // the NAS. Now each Apache worker keeps its connection (WAL stays warm) and
+    // commits use synchronous=NORMAL, the standard pairing with WAL: the file
+    // stays consistent; a power cut can lose only the last moment of writes.
+    // The connection is keyed to the file's inode, so a restored or replaced
+    // database file gets a fresh connection instead of a stale handle.
+    $ino = @fileinode($path);
     $db = new PDO('sqlite:' . $path, null, null, [
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_TIMEOUT            => 10,
+        PDO::ATTR_PERSISTENT         => 'rr-' . ($ino === false ? 'new' : $ino),
     ]);
+    // A reused connection must never carry an open transaction into the next request.
+    if ($db->inTransaction()) $db->rollBack();
+    register_shutdown_function(function () use ($db) {
+        try { if ($db->inTransaction()) $db->rollBack(); } catch (Throwable $e) {}
+    });
     $db->exec('PRAGMA journal_mode = WAL');
+    $db->exec('PRAGMA synchronous = NORMAL');
     $db->exec('PRAGMA foreign_keys = ON');
     $db->exec('PRAGMA busy_timeout = 10000');
     rr_migrate($db);
