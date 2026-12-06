@@ -103,6 +103,9 @@
     + '<circle cx="16" cy="18.5" r="2" stroke="#d9a441" stroke-width="1.5"/>'
     + '<path d="M2 20h20" stroke="#8a6a2c" stroke-width="1.5" stroke-linecap="round"/></svg>';
 
+  const CARET_SVG = '<svg class="caret" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">'
+    + '<path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  let NAV_ITEMS = [];
   const LOCK_SVG = '<svg class="lock-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">'
     + '<rect x="5" y="10.5" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/>'
     + '<path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
@@ -143,15 +146,13 @@
       links.push({ locked: true, label: 'Logs / Operations Only', key: 'locked' });
     }
     if (p.canYard) {
-      // Rail Yard (v2): new trains and trains that need somebody to act.
-      links.push({
-        href: 'railyard.html', label: 'Rail Yard', key: 'railyard',
-        badge: Number(RR.me.yardAttention || 0), badgeWhat: 'train'
-      });
-      links.push({
-        href: 'yard.html', label: 'Yard Office', key: 'yard',
-        badge: Number(RR.me.pendingClaims || 0)
-      });
+      // Ops/Execs (2026-12-05): Rail Yard and Yard Office share one "Office"
+      // menu so the bar stays one line as pages are added. The menu button
+      // carries the combined count; each item keeps its own badge.
+      links.push({ menu: true, label: 'Office', key: 'office', items: [
+        { href: 'railyard.html', label: 'Rail Yard', key: 'railyard', badge: Number(RR.me.yardAttention || 0), badgeWhat: 'train' },
+        { href: 'yard.html', label: 'Yard Office', key: 'yard', badge: Number(RR.me.pendingClaims || 0), badgeWhat: 'claim' }
+      ] });
     }
 
     const chips = [];
@@ -168,6 +169,15 @@
       +   '<span class="brand-text"><strong>Deliverance Railroad</strong><span>Union Office</span></span>'
       + '</a>'
       + '<nav class="rail-nav">' + links.map(function (l) {
+          if (l.menu) {
+            const total = l.items.reduce(function (n, it) { return n + (it.badge || 0); }, 0);
+            const here = l.items.some(function (it) { return it.key === current; });
+            return '<button type="button" class="nav-menu-btn' + (here ? ' current' : '') + (total ? ' flagged' : '') + '"'
+                 + ' id="navOffice" aria-haspopup="true" aria-expanded="false" aria-controls="navOfficeMenu"'
+                 + (here ? ' aria-current="page"' : '') + '>' + esc(l.label)
+                 + '<span class="nav-badge"' + (total ? '' : ' hidden') + ' title="' + total + ' waiting on the office">' + total + '</span>'
+                 + CARET_SVG + '</button>';
+          }
           if (l.locked) {
             return '<button type="button" class="nav-locked" id="navLocked" aria-disabled="true"'
                  + ' title="Operations and Executives only">' + LOCK_SVG + '<span>' + esc(l.label) + '</span></button>';
@@ -188,6 +198,59 @@
       +   '<div class="who-sub role-chips">' + chips.join(' ') + '</div></div>'
       +   '<button class="btn small" id="signOutBtn" type="button">Sign out</button>'
       + '</div></div>';
+
+    // The Office menu panel lives in <body> (the nav can scroll sideways and
+    // would clip it) and is placed under its button when opened.
+    const office = links.filter(function (l) { return l.menu; })[0];
+    const oldPop = document.getElementById('navOfficeMenu'); if (oldPop) oldPop.remove();
+    if (office) {
+      NAV_ITEMS = office.items;
+      const pop = document.createElement('div');
+      pop.className = 'nav-pop'; pop.id = 'navOfficeMenu'; pop.hidden = true;
+      pop.setAttribute('role', 'menu'); pop.setAttribute('aria-label', 'Office');
+      pop.innerHTML = office.items.map(function (it) {
+        return '<a role="menuitem" href="' + it.href + '" data-nav="' + it.key + '"' + (it.key === current ? ' class="current" aria-current="page"' : '') + '>'
+             + '<span>' + esc(it.label) + '</span>'
+             + '<span class="nav-badge"' + (it.badge ? '' : ' hidden') + ' title="' + it.badge + ' ' + it.badgeWhat + (it.badge === 1 ? '' : 's') + ' waiting on the office">' + it.badge + '</span></a>';
+      }).join('');
+      document.body.appendChild(pop);
+      const btn = document.getElementById('navOffice');
+      const place = function () {
+        const r = btn.getBoundingClientRect();
+        pop.style.top = Math.round(r.bottom + 8) + 'px';
+        pop.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - pop.offsetWidth - 8, r.left + r.width / 2 - pop.offsetWidth / 2))) + 'px';
+      };
+      const close = function (focusBtn) {
+        if (pop.hidden) return;
+        pop.hidden = true; btn.setAttribute('aria-expanded', 'false');
+        if (focusBtn) btn.focus();
+      };
+      const open = function () {
+        pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); place();
+        const first = pop.querySelector('a'); if (first) first.focus({ preventScroll: true });
+      };
+      btn.addEventListener('click', function (e) { e.stopPropagation(); pop.hidden ? open() : close(false); });
+      // Close as the page changes, so the browser's page-to-page fade
+      // snapshots a quiet page instead of the menu mid-animation.
+      pop.addEventListener('click', function (e) { if (e.target.closest('a')) close(false); });
+      document.addEventListener('click', function (e) { if (!pop.contains(e.target)) close(false); });
+      document.addEventListener('keydown', function (e) {
+        if (pop.hidden) return;
+        if (e.key === 'Escape') { close(true); return; }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          const items = Array.prototype.slice.call(pop.querySelectorAll('a'));
+          const i = items.indexOf(document.activeElement);
+          const n = e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+          items[n].focus(); e.preventDefault();
+        }
+      });
+      // Follow the button rather than closing: on phones the nav scrolls
+      // sideways, and a tap can land while that scroll is still settling.
+      const follow = function () { if (!pop.hidden) place(); };
+      window.addEventListener('resize', function () { close(false); });
+      window.addEventListener('scroll', follow, { passive: true });
+      btn.closest('.rail-nav').addEventListener('scroll', follow, { passive: true });
+    }
 
     const lockedBtn = document.getElementById('navLocked');
     if (lockedBtn) lockedBtn.addEventListener('click', function () {
@@ -395,12 +458,27 @@
     return RR._bootPromise;
   }
 
+  /** Update one Office menu count (e.g. the Rail Yard after an action); keeps the button total in step. */
+  function setNavBadge(key, n) {
+    const it = NAV_ITEMS.filter(function (x) { return x.key === key; })[0];
+    if (!it) return;
+    it.badge = Number(n) || 0;
+    const a = document.querySelector('#navOfficeMenu [data-nav="' + key + '"] .nav-badge');
+    if (a) { a.textContent = String(it.badge); a.hidden = !it.badge; }
+    const total = NAV_ITEMS.reduce(function (t, x) { return t + (x.badge || 0); }, 0);
+    const btn = document.getElementById('navOffice');
+    if (btn) {
+      const b = btn.querySelector('.nav-badge'); b.textContent = String(total); b.hidden = !total;
+      btn.classList.toggle('flagged', !!total);
+    }
+  }
+
   Object.assign(RR, {
     api: api, post: post, esc: esc, toast: toast,
     fmtDate: fmtDate, fmtDateTime: fmtDateTime,
     statusBadge: statusBadge, gradeBadge: gradeBadge,
     modal: modal, confirmDanger: confirmDanger,
-    boot: boot, refresh: refresh, renderClaimBanner: renderClaimBanner
+    boot: boot, refresh: refresh, renderClaimBanner: renderClaimBanner, setNavBadge: setNavBadge
   });
 
   window.RR = RR;

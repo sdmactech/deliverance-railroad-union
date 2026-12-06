@@ -161,19 +161,8 @@
   async function load() {
     DATA = await RR.api('api/railyard.php');
     tiles(); attention(); leader(); arrivals();
-    // keep the Rail Yard tab's badge in step with what is on this page
-    const urgent = urgentCount();
-    const tab = document.querySelector('.rail-nav a[href="railyard.html"]');
-    if (tab) {
-      const b = tab.querySelector('.nav-badge');
-      if (!urgent && b) { b.remove(); tab.classList.remove('flagged'); }
-      else if (b) b.textContent = String(urgent);
-      else if (urgent) {
-        const nb = document.createElement('span');
-        nb.className = 'nav-badge'; nb.textContent = String(urgent);
-        tab.appendChild(nb); tab.classList.add('flagged');
-      }
-    }
+    // keep the Rail Yard count in the Office menu in step with what is on this page
+    RR.setNavBadge('railyard', urgentCount());
   }
 
   document.addEventListener('change', function (e) {
