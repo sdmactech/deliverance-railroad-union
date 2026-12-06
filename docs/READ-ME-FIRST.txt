@@ -5,7 +5,7 @@ Sent for a security read-through. Nothing here is obfuscated or minified.
 WHAT THIS IS
 ------------
 A roster and train-registration site for the Railroad Union, at
-http://sodrailway.mytunnel.org:19188 — a private page for union members to see
+https://sodrailway.mytunnel.org — a private page for union members to see
 who is on the books and which engines are registered to whom. It runs on a home
 NAS in a Docker container. It is not connected to the RedM server in any way and
 does not touch game data.
