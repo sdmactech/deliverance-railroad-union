@@ -129,6 +129,10 @@
     if (p.canSeeReport) {
       links.push({ href: 'report.html', label: 'Daily Report', key: 'report' });
     }
+    // Documents: rules, duty-time guide, track map. Every union member (2026-12-05).
+    if (p.canSeeDocs) {
+      links.push({ href: 'documents.html', label: 'Documents', key: 'docs' });
+    }
     if (!p.canYard) {
       // Members only: a locked stand-in for the office pages, so they know the
       // logs exist without seeing them (Mac, 2026-12-05). Never shown to

@@ -807,3 +807,94 @@ table.rr.hours tr.is-mine td:first-child { box-shadow: inset 4px 0 0 var(--brass
   .dr-row.is-mine { animation: none; }
   .rail-nav .nav-locked.shake { animation: none; }
 }
+
+/* ── Documents (2026-12-05): rules, duty-time guide, track map ─────────── */
+.doc-toc h2 { margin: 0 0 .7rem; }
+.doc-toc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); counter-reset: doc; }
+.doc-toc-list li { counter-increment: doc; }
+.doc-toc-list a { display: grid; gap: .2rem; height: 100%; padding: .85rem 1rem .9rem 3.1rem; position: relative;
+  border: 1px solid var(--paper-line); border-radius: 12px; background: var(--paper-2); color: var(--ink);
+  text-decoration: none; transition: border-color .2s, transform .2s, box-shadow .2s; }
+.doc-toc-list a::before { content: counter(doc); position: absolute; left: .9rem; top: .8rem;
+  width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: 50%;
+  background: var(--oxblood); color: var(--paper); font-family: var(--display); font-size: .95rem; }
+.doc-toc-list a:hover, .doc-toc-list a:focus-visible { border-color: var(--oxblood); transform: translateY(-2px);
+  box-shadow: 0 8px 18px -12px oklch(0.2 0.04 40 / .5); }
+.doc-toc-list strong { font-family: var(--display); font-weight: 400; font-size: 1.08rem; }
+.doc-toc-list span { color: var(--ink-3); font-size: .9rem; }
+.doc { scroll-margin-top: 5.5rem; }
+.doc .doc-top { white-space: nowrap; }
+.doc-body { color: var(--ink); font-size: 1rem; line-height: 1.6; max-width: 72ch; }
+.doc-body h3 { font-size: 1.3rem; color: var(--oxblood); margin: 1.5rem 0 .5rem; }
+.doc-body h4 { font-family: var(--display); font-weight: 400; font-size: 1.05rem; margin: 0 0 .4rem; color: var(--ink); }
+.doc-body p { margin: .45rem 0; }
+.doc-body ul, .doc-body ol { margin: .45rem 0 .6rem; padding-left: 1.35rem; }
+.doc-body li { margin: .25rem 0; }
+.doc-body a { color: var(--oxblood); }
+.doc-body code { font: 600 .88em/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--paper-3);
+  padding: .08em .38em; border-radius: 5px; color: var(--ink); }
+.doc-body pre { font: 500 .92rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: oklch(0.24 0.02 45);
+  color: oklch(0.93 0.03 85); padding: .8rem 1rem; border-radius: 10px; overflow-x: auto; margin: .45rem 0 .7rem; white-space: pre; }
+.doc-body pre em { color: oklch(0.82 0.12 80); font-style: italic; }
+.doc-lead { font-size: 1.08rem; font-weight: 600; }
+.doc-steps li::marker { font-weight: 800; color: var(--oxblood); }
+.doc-cols { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin: .7rem 0; max-width: none; }
+.doc-box { border: 1px solid var(--paper-line); border-radius: 12px; background: var(--paper-2); padding: .85rem 1rem; }
+.doc-box pre { margin-bottom: .3rem; }
+.doc-callout { margin: 1.1rem 0 .3rem; padding: .85rem 1.1rem; border-radius: 12px;
+  background: oklch(0.93 0.06 85); border: 1px solid oklch(0.78 0.12 80); }
+.doc-callout h4 { margin-bottom: .25rem; }
+/* Rules: big brass rule numbers down the left. */
+.doc-rules { list-style: none; padding: 0 !important; margin: .2rem 0 0 !important; counter-reset: rule; }
+.doc-rules > li { counter-increment: rule; position: relative; padding: .9rem 0 .9rem 3.6rem; border-top: 1px solid var(--paper-line); scroll-margin-top: 5.5rem; }
+.doc-rules > li:first-child { border-top: 0; }
+.doc-rules > li::before { content: counter(rule); position: absolute; left: 0; top: .85rem; width: 2.6rem; height: 2.6rem;
+  display: grid; place-items: center; border-radius: 10px; background: var(--oxblood); color: var(--paper);
+  font-family: var(--display); font-size: 1.25rem; box-shadow: inset 0 0 0 2px oklch(0.78 0.125 80 / .55); }
+.doc-rules > li > h3 { margin: .1rem 0 .35rem; }
+.doc-example-label { font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-top: .7rem !important; }
+.doc-aside { font-style: italic; color: var(--ink-2); }
+.doc-final { margin-top: 1rem; padding: 1.1rem 1.25rem; border-radius: 14px; background: oklch(0.24 0.02 45); color: oklch(0.93 0.03 85); }
+/* inside cards --brass is remapped to oxblood, so the dark box names the real brass */
+.doc-body .doc-final h3 { color: oklch(0.82 0.12 80); margin-top: 0; }
+.doc-body .doc-final strong { color: oklch(0.82 0.12 80); }
+.doc-legend { list-style: none; padding: 0 !important; display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; }
+.doc-legend li { display: flex; align-items: center; gap: .5rem; }
+.doc-legend .sw { width: 2.2rem; height: .38rem; border-radius: 99px; flex: none; }
+.sw-yellow { background: #f2c230; } .sw-teal { background: #12808a; } .sw-other { background: linear-gradient(90deg, #8b1d2c, #4a3cc9, #3aae2a); }
+.doc-body .doc-map { display: block; margin: .8rem 0 .3rem; border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--paper-line); box-shadow: 0 12px 28px -18px oklch(0.2 0.04 40 / .6); }
+.doc-map img { display: block; width: 100%; height: auto; }
+#doc-track-map .doc-body { max-width: none; }
+@media (max-width: 640px) {
+  .doc-rules > li { padding-left: 3rem; }
+  .doc-rules > li::before { width: 2.2rem; height: 2.2rem; font-size: 1.05rem; }
+  .doc .card-head { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { .doc-toc-list a { transition: none; } .doc-toc-list a:hover { transform: none; } }
+
+/* ── Header stays one line above phone width (2026-12-05) ────────────────
+   Documents made the nav one link longer: Ops/Execs (six links) wrapped even
+   at 1600 px, and members wrapped at iPad widths, dropping the name chip and
+   Sign out onto the page title. Tighten a six-link nav, drop the name text
+   (avatar and Sign out stay, as on phones) below 1300 px, and if it is still
+   tight let the nav scroll sideways rather than wrap. */
+@media (min-width: 721px) {
+  .rail-top-inner { flex-wrap: nowrap; }
+  .brand, .who { flex: none; }
+  .rail-nav { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .rail-nav::-webkit-scrollbar { display: none; }
+  .rail-nav:has(> :nth-child(6)) a { padding: 8px 11px; }
+}
+@media (min-width: 721px) and (max-width: 1300px) {
+  .who-name, .who-sub { display: none; }
+}
+/* Tablets (iPad portrait and landscape): brand and Sign out on the first row,
+   the whole nav on its own row underneath, as on phones; the hero copy moves
+   down to clear the taller header. */
+@media (min-width: 721px) and (max-width: 1179px) {
+  .rail-top-inner { flex-wrap: wrap; row-gap: 10px; }
+  .rail-nav { order: 3; width: 100%; flex: 1 1 100%; justify-content: center; }
+  body:not(.login) .hero-copy, body:not(.login) .hero.compact .hero-copy { padding-top: 150px; }
+}

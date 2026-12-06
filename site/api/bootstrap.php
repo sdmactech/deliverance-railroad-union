@@ -564,6 +564,8 @@ function rr_permissions(?array $viewer = null): array
         // 2026-12-05). The posts and office notes behind each shift stay
         // office-only: report.php strips them unless canSeeHours.
         'canSeeReport' => $isUnion,
+        // Documents (rules, duty-time guide, track map): every union member (Mac, 2026-12-05).
+        'canSeeDocs' => $isUnion,
         // Departed members (Quit, Fired, Terminated, Banned) are visible to
         // Operations as well as Executives, so staff can check rehire
         // eligibility before hiring someone back (Mac, 2026-10-14). Records
