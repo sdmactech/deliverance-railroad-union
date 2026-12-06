@@ -707,7 +707,9 @@
     }
     ['q', 'gradeFilter', 'statusFilter', 'hideDeparted'].forEach(function (id) {
       document.getElementById(id).addEventListener('input', render);
-      document.getElementById(id).addEventListener('change', render);
+      // Not on the search box: its 'change' fires on blur, so the first click on a
+      // row after searching redrew the table under the mouse and was lost.
+      if (id !== 'q') document.getElementById(id).addEventListener('change', render);
     });
     try {
       await load();
