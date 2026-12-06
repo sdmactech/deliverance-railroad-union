@@ -223,7 +223,7 @@
 
     const dlg = RR.modal(
       '<div class="modal-head"><h2>Register a train</h2>'
-      + '<p class="sub">One active registration per name.</p></div>'
+      + '<p class="sub">Each train name can be active on only one registration.</p></div>'
       + '<div class="modal-body">'
       + '<label class="field"><span>Train name</span><input id="rName" autofocus></label>'
       + ownerField

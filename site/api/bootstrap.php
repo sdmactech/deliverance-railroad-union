@@ -373,8 +373,8 @@ const RR_GRADES = [
     1 => 'Conductor / Engineer',
     2 => 'Chief Engineer / Operations Supervisor',
     3 => 'Railroad Superintendent',
-    4 => 'Railroad Union President',
-    5 => 'Founder',
+    4 => 'Senior Vice President',
+    5 => 'President',
 ];
 
 const RR_STATUSES = [
