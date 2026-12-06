@@ -108,16 +108,24 @@
     }).join('') + recentBlock;
   }
 
+  function weekName(i) { return i === 0 ? 'This week' : i === 1 ? 'Last week' : ''; }
+
   function leader() {
     const weeks = DATA.weeks || [];
     if (!weeks.length) { $('topCard').closest('div').classList.add('hide'); return; }
+    weekIx = Math.max(0, Math.min(weeks.length - 1, weekIx));
     const w = weeks[weekIx];
-    $('weekLine').textContent = weekIx === 0 ? 'This week, so far' : 'Last week';
+    $('weekLine').textContent = weekIx === 0 ? 'This week, so far' : weekIx === 1 ? 'Last week' : weeks.length + ' weeks on the books';
     $('weekTitle').textContent = fmtRange(w.from, w.to);
-    $('weekTabs').innerHTML = weeks.map(function (x, i) {
-      return '<button class="btn small' + (i === weekIx ? ' dr-view is-on' : ' dr-view') + '" data-week="' + i + '" aria-pressed="' + (i === weekIx) + '">'
-        + (i === 0 ? 'This week' : 'Last week') + '</button>';
-    }).join('');
+    // Every week back to the first full Top 10 (2026-12-05): arrows step a week,
+    // the list jumps straight to one. Newest first, like the posters.
+    $('weekTabs').innerHTML =
+        '<button type="button" class="btn small" data-step="1" aria-label="Older week"' + (weekIx >= weeks.length - 1 ? ' disabled' : '') + '>&larr;</button>'
+      + '<select class="week-pick" id="weekPick" aria-label="Choose a week">' + weeks.map(function (x, i) {
+          const nm = weekName(i);
+          return '<option value="' + i + '"' + (i === weekIx ? ' selected' : '') + '>' + (nm ? nm + ' · ' : '') + esc(fmtRange(x.from, x.to)) + '</option>';
+        }).join('') + '</select>'
+      + '<button type="button" class="btn small" data-step="-1" aria-label="Newer week"' + (weekIx === 0 ? ' disabled' : '') + '>&rarr;</button>';
     const max = w.top.length ? w.top[0].hours : 1;
     const ol = $('leader');
     ol.classList.remove('go');
@@ -126,7 +134,7 @@
         + '<span class="nm">' + esc(r.name) + ' <small>' + r.shifts + ' shift' + (r.shifts === 1 ? '' : 's') + '</small>'
         + '<span class="bar"><i style="--w:' + (r.hours / max * 100).toFixed(1) + '%;--i:' + i + '"></i></span></span>'
         + '<span class="hrs">' + r.hours.toFixed(1) + ' h</span></li>';
-    }).join('') : '<li class="empty" style="display:block">No shifts on the books yet this week.</li>';
+    }).join('') : '<li class="empty" style="display:block">' + (weekIx === 0 ? 'No shifts on the books yet this week.' : 'No shifts on the books that week.') + '</li>';
     $('weekFoot').textContent = w.hours.toFixed(1) + ' hours · ' + w.shifts + ' shifts · ' + w.drivers + ' drivers';
     requestAnimationFrame(function () { requestAnimationFrame(function () { ol.classList.add('go'); }); });
   }
@@ -168,9 +176,13 @@
     }
   }
 
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'weekPick') { weekIx = Number(e.target.value); leader(); }
+  });
+
   document.addEventListener('click', async function (e) {
-    const wk = e.target.closest('[data-week]');
-    if (wk) { weekIx = Number(wk.dataset.week); leader(); return; }
+    const st = e.target.closest('[data-step]');
+    if (st) { weekIx += Number(st.dataset.step); leader(); return; }
 
     const tb = e.target.closest('[data-taken]');
     if (tb) {

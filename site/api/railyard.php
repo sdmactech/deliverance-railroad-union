@@ -157,30 +157,51 @@ usort($attention, function ($a, $b) use ($rank) {
 
 // Weekly Top 10, Friday to Thursday - the same weeks as the posters in
 // #railroad-general. Hours are office-only, like everywhere else.
+// Every week back to the first one with a full Top 10 (Mac, 2026-12-05;
+// it used to be this week and last only). Weeks since then with fewer than
+// ten drivers still show the drivers they had.
 $weeks = [];
 if (!empty($perms['canSeeHours'])) {
     $tz = new DateTimeZone((string)rr_cfg('timezone', 'America/Los_Angeles'));
     $today = new DateTimeImmutable('today', $tz);
-    $back = ((int)$today->format('N') - 5 + 7) % 7;         // days since Friday
-    $start = $today->modify("-{$back} days");
-    foreach ([0, 1] as $i) {
-        $from = $start->modify('-' . (7 * $i) . ' days');
-        $to = $from->modify('+6 days');
-        $w = "shift_date BETWEEN :f AND :t AND minutes IS NOT NULL";
-        $tot = $db->prepare("SELECT COALESCE(SUM(minutes),0), COUNT(*), COUNT(DISTINCT member_id) FROM shifts WHERE $w");
-        $tot->execute([':f' => $from->format('Y-m-d'), ':t' => $to->format('Y-m-d')]);
-        [$mins, $n, $drivers] = $tot->fetch(PDO::FETCH_NUM);
-        $top = $db->prepare("SELECT member_id, SUM(minutes) m, COUNT(*) n FROM shifts WHERE $w
-                             GROUP BY member_id ORDER BY m DESC LIMIT 10");
-        $top->execute([':f' => $from->format('Y-m-d'), ':t' => $to->format('Y-m-d')]);
+    $fridayOf = function (DateTimeImmutable $d): DateTimeImmutable {
+        $back = ((int)$d->format('N') - 5 + 7) % 7;          // days since Friday
+        return $d->modify("-{$back} days");
+    };
+    $start = $fridayOf($today);
+    // One pass over the shifts, bucketed by week start.
+    $buckets = [];
+    foreach ($db->query("SELECT member_id, shift_date, minutes FROM shifts
+                         WHERE minutes IS NOT NULL AND shift_date <= '" . $today->format('Y-m-d') . "'") as $r) {
+        $d = DateTimeImmutable::createFromFormat('!Y-m-d', (string)$r['shift_date'], $tz);
+        if (!$d) continue;
+        $k = $fridayOf($d)->format('Y-m-d');
+        $b = &$buckets[$k];
+        $b['mins'] = ($b['mins'] ?? 0) + (int)$r['minutes'];
+        $b['n'] = ($b['n'] ?? 0) + 1;
+        $b['by'][$r['member_id']]['m'] = ($b['by'][$r['member_id']]['m'] ?? 0) + (int)$r['minutes'];
+        $b['by'][$r['member_id']]['n'] = ($b['by'][$r['member_id']]['n'] ?? 0) + 1;
+        unset($b);
+    }
+    // The oldest week that had a full Top 10; without one, just this week and last.
+    $firstFull = null;
+    foreach ($buckets as $k => $b) {
+        if (count($b['by']) >= 10 && ($firstFull === null || $k < $firstFull)) $firstFull = $k;
+    }
+    $oldest = $firstFull ?? $start->modify('-7 days')->format('Y-m-d');
+    for ($from = $start, $i = 0; $from->format('Y-m-d') >= $oldest && $i < 260; $from = $from->modify('-7 days'), $i++) {
+        $k = $from->format('Y-m-d');
+        $b = $buckets[$k] ?? ['mins' => 0, 'n' => 0, 'by' => []];
+        $by = $b['by'];
+        uasort($by, function ($x, $y) { return $y['m'] <=> $x['m']; });
         $rows = [];
-        foreach ($top as $r) {
-            $rows[] = ['memberId' => $r['member_id'], 'name' => $name($r['member_id']) ?: $r['member_id'],
-                       'hours' => round($r['m'] / 60, 1), 'shifts' => (int)$r['n']];
+        foreach (array_slice($by, 0, 10, true) as $mid => $v) {
+            $rows[] = ['memberId' => $mid, 'name' => $name($mid) ?: $mid,
+                       'hours' => round($v['m'] / 60, 1), 'shifts' => (int)$v['n']];
         }
-        $weeks[] = ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'),
-                    'current' => $i === 0, 'hours' => round($mins / 60, 1),
-                    'shifts' => (int)$n, 'drivers' => (int)$drivers, 'top' => $rows];
+        $weeks[] = ['from' => $k, 'to' => $from->modify('+6 days')->format('Y-m-d'),
+                    'current' => $i === 0, 'hours' => round($b['mins'] / 60, 1),
+                    'shifts' => (int)$b['n'], 'drivers' => count($by), 'top' => $rows];
     }
 }
 

@@ -643,7 +643,7 @@ table.rr.hours tr.shift-post td { background: var(--paper-2); font-size: .82rem;
 /* ---------------------------------------------------------- responsive --- */
 
 @media (max-width: 900px) {
-  .yard-grid { grid-template-columns: 1fr; }
+  .yard-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
   .rail-top-inner { padding: 10px var(--gutter); gap: 10px; }
@@ -898,3 +898,9 @@ table.rr.hours tr.is-mine td:first-child { box-shadow: inset 4px 0 0 var(--brass
   .rail-nav { order: 3; width: 100%; flex: 1 1 100%; justify-content: center; }
   body:not(.login) .hero-copy, body:not(.login) .hero.compact .hero-copy { padding-top: 150px; }
 }
+
+/* Rail Yard Top 10: every week back to the first full Top 10 (2026-12-05) */
+.week-tabs { align-items: center; flex-wrap: nowrap; }
+.week-tabs .week-pick { width: auto; min-width: 0; max-width: 21rem; padding: 6px 30px 6px 10px; font-size: .86rem; font-weight: 600; }
+.week-tabs .btn[disabled] { opacity: .35; pointer-events: none; }
+@media (max-width: 520px) { #topCard .card-head { flex-wrap: wrap; } .week-tabs { width: 100%; } .week-tabs .week-pick { flex: 1; max-width: none; } }
